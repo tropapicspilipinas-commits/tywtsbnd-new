@@ -1,4 +1,5 @@
 import { supabase } from "./lib/supabase";
+import SiteNav from "./components/SiteNav";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -56,28 +57,7 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <nav className="mt-10 flex justify-center gap-8 text-[11px] uppercase tracking-[0.3em]">
-          <a
-            href="/"
-            className="italic font-semibold opacity-100 no-underline"
-          >
-            Unspoken Words
-          </a>
-
-          <a
-            href="/letters-to-geloy"
-            className="opacity-40 hover:opacity-100 transition"
-          >
-            Letters to Geloy
-          </a>
-
-          <a
-            href="/submit"
-            className="opacity-40 hover:opacity-100 transition"
-          >
-            Submit
-          </a>
-        </nav>
+        <SiteNav current="/" />
       </header>
 
       {/* DESKTOP */}

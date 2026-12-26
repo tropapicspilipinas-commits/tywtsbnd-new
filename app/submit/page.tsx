@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
+import SiteNav from "../components/SiteNav";
 
 export default function SubmitPage() {
   const [unspoken, setUnspoken] = useState("");
@@ -69,28 +70,7 @@ export default function SubmitPage() {
           anonymously or otherwise
         </p>
 
-        <nav className="mt-10 flex justify-center gap-8 text-[11px] uppercase tracking-[0.3em]">
-          <a
-            href="/"
-            className="opacity-40 hover:opacity-100 transition"
-          >
-            Unspoken Words
-          </a>
-
-          <a
-            href="/letters-to-geloy"
-            className="opacity-40 hover:opacity-100 transition"
-          >
-            Letters to Geloy
-          </a>
-
-          <a
-            href="/submit"
-            className="italic opacity-100"
-          >
-            Submit
-          </a>
-        </nav>
+        <SiteNav current="/submit" />
       </header>
 
       <div className="max-w-3xl mx-auto space-y-24">

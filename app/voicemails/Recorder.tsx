@@ -257,7 +257,8 @@ export default function Recorder() {
         <h2 id="handling">How recordings are handled</h2>
         <p>
           Every recording is heard by Geloy Concepcion first. Private recordings are never published. Recordings marked as
-          shareable may be published on this website or in other parts of the project, without your name.
+          shareable may be published on this website or in other parts of the project, such as its social media pages,
+          without your name.
         </p>
         <p>
           No account is required, and you will not be asked for your name, email address or telephone number. You will be

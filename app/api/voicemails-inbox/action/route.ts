@@ -13,6 +13,9 @@ export async function POST(request: Request) {
       case "play":
         if (!row.heard_at) await update(row.id, { heard_at: new Date().toISOString() });
         return reply({ url: await listenUrl(row) });
+      case "video":
+        // Videos are made for posting, so a private recording never gets one.
+        return row.may_share ? reply({ url: await listenUrl(row) }) : reply({ error: "private" }, 409);
       case "download": {
         const label = row.may_share ? "MAY-BE-SHARED" : "PRIVATE-DO-NOT-POST";
         const name = `${label}_${row.created_at.slice(0, 10)}_${row.id.slice(0, 8)}.${row.path.split(".").pop()}`;

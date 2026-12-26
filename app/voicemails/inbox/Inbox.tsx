@@ -5,12 +5,13 @@ import type { InboxRecording } from "../../lib/voicemails";
 import { clock } from "../engine";
 import { post } from "../post";
 import Wave from "../Wave";
+import { canMakeVideo, makeVideo } from "./video";
 import s from "../voicemails.module.css";
 
 const when = (date: string) =>
   new Date(date).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Los_Angeles" });
 
-type Action = "play" | "download" | "publish" | "unpublish" | "delete";
+type Action = "play" | "video" | "download" | "publish" | "unpublish" | "delete";
 
 export default function Inbox({ recordings }: { recordings: InboxRecording[] }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -19,6 +20,7 @@ export default function Inbox({ recordings }: { recordings: InboxRecording[] }) 
   const [confirming, setConfirming] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [making, setMaking] = useState({ id: "", percent: 0 });
 
   const change = (id: string, values: Partial<InboxRecording>) =>
     setList((all) => all.map((r) => (r.id === id ? { ...r, ...values } : r)));
@@ -29,6 +31,8 @@ export default function Inbox({ recordings }: { recordings: InboxRecording[] }) 
     setError("");
     if (action === "play" || action === "delete") audio.current?.pause();
     if (action === "play" && playing === r.id) return setPlaying("");
+    if (action === "video" && !(await canMakeVideo().catch(() => false)))
+      return setError("This browser cannot make videos. Please open your inbox in Google Chrome on your Mac.");
     setBusy(r.id);
     const { ok, status, data } = await post("/api/voicemails-inbox/action", { id: r.id, action });
     setBusy("");
@@ -44,6 +48,7 @@ export default function Inbox({ recordings }: { recordings: InboxRecording[] }) 
     if (action === "publish") change(r.id, { publishedAt: new Date().toISOString() });
     if (action === "unpublish") change(r.id, { publishedAt: null });
     if (action === "delete") setList((all) => all.filter((x) => x.id !== r.id));
+    if (action === "video") return saveVideo(r, String(data.url));
     if (action === "download") location.assign(String(data.url));
     if (action === "play") {
       change(r.id, { heardAt: r.heardAt ?? new Date().toISOString() });
@@ -53,6 +58,26 @@ export default function Inbox({ recordings }: { recordings: InboxRecording[] }) 
         setPlaying("");
         setError("This recording could not be played in this browser.");
       });
+    }
+  }
+
+  async function saveVideo(r: InboxRecording, url: string) {
+    setMaking({ id: r.id, percent: 0 });
+    try {
+      const file = await fetch(url);
+      if (!file.ok) throw new Error("recording not available");
+      const font = getComputedStyle(audio.current!).fontFamily;
+      const video = await makeVideo(await file.arrayBuffer(), font, (percent) => setMaking({ id: r.id, percent }));
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(video);
+      link.download = `voicemail_${r.createdAt.slice(0, 10)}_${r.id.slice(0, 8)}.mp4`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    } catch (e) {
+      console.error("voicemail inbox: could not make the video", e);
+      setError("The video could not be made. Please try again.");
+    } finally {
+      setMaking({ id: "", percent: 0 });
     }
   }
 
@@ -84,7 +109,12 @@ export default function Inbox({ recordings }: { recordings: InboxRecording[] }) 
                   {r.publishedAt ? "Take down" : "Publish"}
                 </button>
               )}
-              <button className={s.box} disabled={busy === r.id} onClick={() => act(r, "download")}>Download</button>
+              {r.mayShare && (
+                <button className={s.box} disabled={busy === r.id || Boolean(making.id)} onClick={() => act(r, "video")}>
+                  {making.id === r.id ? `Making video ${making.percent}%` : "Download video"}
+                </button>
+              )}
+              <button className={s.box} disabled={busy === r.id} onClick={() => act(r, "download")}>Download audio</button>
               <button className={s.box} disabled={busy === r.id} onClick={() => act(r, "delete")}>
                 {confirming === r.id ? "Confirm deletion" : "Delete"}
               </button>
